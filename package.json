@@ -1,0 +1,17 @@
+{
+  "name": "wc2026-watchability",
+  "version": "1.0.0",
+  "description": "2026 World Cup Watchability Scorer",
+  "main": "src/server.js",
+  "scripts": {
+    "start": "node src/server.js",
+    "dev": "node --watch src/server.js"
+  },
+  "dependencies": {
+    "express": "^4.18.2",
+    "node-fetch": "^2.7.0"
+  },
+  "engines": {
+    "node": ">=18.0.0"
+  }
+}

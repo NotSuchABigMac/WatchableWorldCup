@@ -1,0 +1,14 @@
+services:
+  - type: web
+    name: wc2026-watchability
+    env: node
+    plan: free
+    buildCommand: npm install
+    startCommand: npm start
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: PORT
+        value: 3000
+      - key: API_FOOTBALL_KEY
+        sync: false   # Render will prompt you to enter this secret in the dashboard

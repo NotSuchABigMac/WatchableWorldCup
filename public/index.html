@@ -1,0 +1,721 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>WC2026 Watchability</title>
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --bg: #0f1117;
+    --surface: #1a1d27;
+    --surface2: #22263a;
+    --border: rgba(255,255,255,0.08);
+    --text: #f0f2ff;
+    --muted: #7c82a0;
+    --accent: #4f7cff;
+    --green: #22c97a;
+    --amber: #f5a623;
+    --red: #e84855;
+    --classic: #4f7cff;
+    --gripping: #22c97a;
+    --decent: #8bc34a;
+    --forgettable: #f5a623;
+    --skip: #e84855;
+  }
+
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+    font-size: 15px;
+    line-height: 1.5;
+  }
+
+  /* ── Header ── */
+  header {
+    padding: 24px 24px 0;
+    max-width: 1100px;
+    margin: 0 auto;
+  }
+  .header-top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 12px;
+    margin-bottom: 20px;
+  }
+  .logo { display: flex; align-items: center; gap: 10px; }
+  .logo-ball { font-size: 28px; }
+  .logo h1 { font-size: 20px; font-weight: 700; letter-spacing: -0.3px; }
+  .logo p { font-size: 12px; color: var(--muted); }
+  .refresh-btn {
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    color: var(--text);
+    padding: 8px 16px;
+    border-radius: 8px;
+    cursor: pointer;
+    font-size: 13px;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    transition: background 0.15s;
+  }
+  .refresh-btn:hover { background: #2e3450; }
+  .refresh-btn.spinning svg { animation: spin 1s linear infinite; }
+  @keyframes spin { to { transform: rotate(360deg); } }
+
+  /* ── Nav tabs ── */
+  .tabs {
+    display: flex;
+    gap: 4px;
+    background: var(--surface);
+    padding: 4px;
+    border-radius: 10px;
+    width: fit-content;
+  }
+  .tab {
+    padding: 7px 16px;
+    border-radius: 7px;
+    border: none;
+    background: transparent;
+    color: var(--muted);
+    cursor: pointer;
+    font-size: 13px;
+    font-weight: 500;
+    transition: all 0.15s;
+  }
+  .tab.active {
+    background: var(--accent);
+    color: white;
+  }
+  .tab .badge {
+    display: inline-block;
+    background: rgba(255,255,255,0.15);
+    border-radius: 10px;
+    padding: 1px 6px;
+    font-size: 11px;
+    margin-left: 5px;
+  }
+
+  /* ── Live indicator ── */
+  .live-dot {
+    display: inline-block;
+    width: 8px; height: 8px;
+    border-radius: 50%;
+    background: var(--red);
+    margin-right: 5px;
+    animation: pulse 1.4s ease-in-out infinite;
+  }
+  @keyframes pulse {
+    0%, 100% { opacity: 1; transform: scale(1); }
+    50% { opacity: 0.5; transform: scale(0.85); }
+  }
+
+  /* ── Main ── */
+  main {
+    max-width: 1100px;
+    margin: 0 auto;
+    padding: 20px 24px 48px;
+  }
+
+  /* ── Source badge ── */
+  .source-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    font-size: 11px;
+    color: var(--muted);
+    background: var(--surface);
+    padding: 4px 10px;
+    border-radius: 6px;
+    border: 1px solid var(--border);
+    margin-bottom: 18px;
+  }
+
+  /* ── Empty / error states ── */
+  .state-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 48px 24px;
+    text-align: center;
+  }
+  .state-card .icon { font-size: 40px; margin-bottom: 12px; }
+  .state-card h3 { font-size: 18px; margin-bottom: 8px; }
+  .state-card p { color: var(--muted); font-size: 14px; }
+
+  /* ── Match grid ── */
+  .section-title {
+    font-size: 13px;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    color: var(--muted);
+    margin: 24px 0 10px;
+  }
+
+  .matches-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(310px, 1fr));
+    gap: 14px;
+  }
+
+  /* ── Match card ── */
+  .match-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 16px 18px;
+    transition: border-color 0.15s, transform 0.1s;
+    cursor: default;
+  }
+  .match-card:hover { border-color: rgba(255,255,255,0.18); transform: translateY(-1px); }
+  .match-card.live { border-color: rgba(232, 72, 85, 0.5); }
+
+  .card-meta {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 12px;
+  }
+  .card-round {
+    font-size: 11px;
+    color: var(--muted);
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+  }
+  .card-status {
+    font-size: 11px;
+    padding: 3px 8px;
+    border-radius: 5px;
+    font-weight: 600;
+  }
+  .card-status.live { background: rgba(232,72,85,0.15); color: var(--red); }
+  .card-status.upcoming { background: rgba(79,124,255,0.12); color: var(--accent); }
+  .card-status.completed { background: rgba(255,255,255,0.06); color: var(--muted); }
+
+  /* Teams + score */
+  .card-match {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    margin-bottom: 12px;
+  }
+  .team {
+    flex: 1;
+    min-width: 0;
+  }
+  .team.right { text-align: right; }
+  .team-name {
+    font-size: 15px;
+    font-weight: 600;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .team-flag { font-size: 20px; }
+  .score-block {
+    text-align: center;
+    flex-shrink: 0;
+    min-width: 56px;
+  }
+  .score-main {
+    font-size: 26px;
+    font-weight: 800;
+    letter-spacing: 1px;
+    line-height: 1;
+  }
+  .score-ht {
+    font-size: 10px;
+    color: var(--muted);
+    margin-top: 2px;
+  }
+  .score-dash {
+    font-size: 20px;
+    color: var(--muted);
+    font-weight: 300;
+  }
+  .kickoff-time {
+    font-size: 14px;
+    font-weight: 600;
+    color: var(--accent);
+  }
+  .kickoff-date {
+    font-size: 11px;
+    color: var(--muted);
+    margin-top: 1px;
+  }
+
+  /* Goals list */
+  .goals-list {
+    border-top: 1px solid var(--border);
+    padding-top: 10px;
+    margin-top: 2px;
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+  }
+  .goal-row {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 12px;
+    color: var(--muted);
+  }
+  .goal-minute {
+    font-weight: 700;
+    color: var(--text);
+    min-width: 32px;
+    font-size: 11px;
+  }
+  .goal-dot { color: var(--green); font-size: 10px; }
+  .goal-dot.away { color: var(--accent); }
+
+  /* Watchability bar */
+  .watchability {
+    margin-top: 12px;
+    border-top: 1px solid var(--border);
+    padding-top: 12px;
+  }
+  .watch-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    margin-bottom: 6px;
+  }
+  .watch-label { font-size: 11px; color: var(--muted); text-transform: uppercase; letter-spacing: 0.06em; }
+  .watch-verdict {
+    font-size: 12px;
+    font-weight: 700;
+    padding: 2px 8px;
+    border-radius: 5px;
+  }
+  .watch-score-big { font-size: 18px; font-weight: 800; }
+
+  .bar-track {
+    height: 5px;
+    background: var(--surface2);
+    border-radius: 3px;
+    overflow: hidden;
+    margin-bottom: 8px;
+  }
+  .bar-fill { height: 100%; border-radius: 3px; transition: width 0.5s ease; }
+
+  .watch-breakdown {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 4px 10px;
+  }
+  .breakdown-row {
+    display: flex;
+    justify-content: space-between;
+    font-size: 11px;
+    color: var(--muted);
+  }
+  .breakdown-row span:last-child { font-weight: 600; color: var(--text); }
+
+  /* Verdict colours */
+  .v-classic { color: var(--classic); background: rgba(79,124,255,0.12); }
+  .v-gripping { color: var(--gripping); background: rgba(34,201,122,0.12); }
+  .v-decent { color: var(--decent); background: rgba(139,195,74,0.12); }
+  .v-forgettable { color: var(--forgettable); background: rgba(245,166,35,0.12); }
+  .v-skip { color: var(--skip); background: rgba(232,72,85,0.12); }
+
+  .bar-classic { background: var(--classic); }
+  .bar-gripping { background: var(--gripping); }
+  .bar-decent { background: var(--decent); }
+  .bar-forgettable { background: var(--forgettable); }
+  .bar-skip { background: var(--skip); }
+
+  /* Upcoming venue/time */
+  .upcoming-detail {
+    font-size: 12px;
+    color: var(--muted);
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    margin-top: 4px;
+  }
+
+  /* ── Sort bar ── */
+  .controls {
+    display: flex;
+    gap: 8px;
+    align-items: center;
+    margin-bottom: 4px;
+    flex-wrap: wrap;
+  }
+  .sort-label { font-size: 12px; color: var(--muted); }
+  .sort-btn {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    color: var(--muted);
+    padding: 5px 12px;
+    border-radius: 6px;
+    cursor: pointer;
+    font-size: 12px;
+    transition: all 0.15s;
+  }
+  .sort-btn.active { border-color: var(--accent); color: var(--accent); }
+
+  /* ── Loading skeleton ── */
+  .skeleton {
+    background: linear-gradient(90deg, var(--surface) 25%, var(--surface2) 50%, var(--surface) 75%);
+    background-size: 400% 100%;
+    animation: shimmer 1.4s infinite;
+    border-radius: 6px;
+  }
+  @keyframes shimmer { 0% { background-position: 100% 0; } 100% { background-position: -100% 0; } }
+  .skel-card {
+    height: 160px;
+    border-radius: 14px;
+    margin-bottom: 0;
+  }
+
+  /* ── Footer ── */
+  footer {
+    text-align: center;
+    padding: 16px;
+    font-size: 12px;
+    color: var(--muted);
+    border-top: 1px solid var(--border);
+    max-width: 1100px;
+    margin: 0 auto;
+  }
+
+  @media (max-width: 540px) {
+    .matches-grid { grid-template-columns: 1fr; }
+    main, header { padding-left: 14px; padding-right: 14px; }
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="header-top">
+    <div class="logo">
+      <div class="logo-ball">⚽</div>
+      <div>
+        <h1>WC2026 Watchability</h1>
+        <p>Is it worth watching?</p>
+      </div>
+    </div>
+    <button class="refresh-btn" id="refreshBtn" onclick="loadData(true)">
+      <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M21 2v6h-6M3 12a9 9 0 0115-6.7L21 8M3 22v-6h6M21 12a9 9 0 01-15 6.7L3 16"/>
+      </svg>
+      Refresh
+    </button>
+  </div>
+
+  <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px;">
+    <div class="tabs">
+      <button class="tab active" data-tab="all" onclick="setTab('all')">All <span class="badge" id="badge-all">—</span></button>
+      <button class="tab" data-tab="live" onclick="setTab('live')"><span class="live-dot"></span>Live <span class="badge" id="badge-live">—</span></button>
+      <button class="tab" data-tab="completed" onclick="setTab('completed')">Results <span class="badge" id="badge-completed">—</span></button>
+      <button class="tab" data-tab="upcoming" onclick="setTab('upcoming')">Upcoming <span class="badge" id="badge-upcoming">—</span></button>
+    </div>
+    <div style="font-size:12px; color:var(--muted)" id="lastUpdated"></div>
+  </div>
+</header>
+
+<main>
+  <div id="sourceBadge" class="source-badge" style="display:none">
+    <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
+    <span id="sourceText"></span>
+  </div>
+
+  <div id="content">
+    <!-- populated by JS -->
+  </div>
+</main>
+
+<footer>
+  Data sourced from worldcup26.ir (live) with openfootball fallback · Formula: LCM 40% + Lead changes 25% + Closeness 25% + Goals 10%
+</footer>
+
+<script>
+let allMatches = [];
+let currentTab = 'all';
+let sortBy = 'watchability'; // or 'date'
+let dataSource = '';
+
+const COUNTRY_FLAGS = {
+  'Mexico': '🇲🇽', 'South Africa': '🇿🇦', 'South Korea': '🇰🇷', 'Czech Republic': '🇨🇿', 'Czechia': '🇨🇿',
+  'Canada': '🇨🇦', 'Bosnia & Herzegovina': '🇧🇦', 'Qatar': '🇶🇦', 'Switzerland': '🇨🇭',
+  'Brazil': '🇧🇷', 'Morocco': '🇲🇦', 'Haiti': '🇭🇹', 'Scotland': '🏴󠁧󠁢󠁳󠁣󠁴󠁿',
+  'USA': '🇺🇸', 'United States': '🇺🇸', 'Paraguay': '🇵🇾', 'Australia': '🇦🇺', 'Turkey': '🇹🇷', 'Türkiye': '🇹🇷',
+  'Germany': '🇩🇪', 'Ivory Coast': '🇨🇮', "Côte d'Ivoire": '🇨🇮', 'Ecuador': '🇪🇨', 'Curaçao': '🇨🇼',
+  'Netherlands': '🇳🇱', 'Japan': '🇯🇵', 'Sweden': '🇸🇪', 'Tunisia': '🇹🇳',
+  'Belgium': '🇧🇪', 'Egypt': '🇪🇬', 'Iran': '🇮🇷', 'New Zealand': '🇳🇿',
+  'Spain': '🇪🇸', 'Cape Verde': '🇨🇻', 'Saudi Arabia': '🇸🇦', 'Uruguay': '🇺🇾',
+  'France': '🇫🇷', 'Senegal': '🇸🇳', 'Iraq': '🇮🇶', 'Norway': '🇳🇴',
+  'Argentina': '🇦🇷', 'Algeria': '🇩🇿', 'Austria': '🇦🇹', 'Jordan': '🇯🇴',
+  'Portugal': '🇵🇹', 'DR Congo': '🇨🇩', 'Uzbekistan': '🇺🇿', 'Colombia': '🇨🇴',
+  'England': '🏴󠁧󠁢󠁥󠁮󠁧󠁿', 'Croatia': '🇭🇷', 'Ghana': '🇬🇭', 'Panama': '🇵🇦',
+};
+
+function teamLogo(url, name) {
+  if (url) return `<img src="${url}" alt="${name}" style="width:28px;height:28px;object-fit:contain;" onerror="this.style.display='none'">`;
+  return '<span style="font-size:20px;">🏳️</span>';
+}
+
+function verdictClass(verdict) {
+  const v = (verdict || '').toLowerCase().replace(/\s+/g, '-');
+  if (v === 'classic') return 'v-classic';
+  if (v === 'gripping') return 'v-gripping';
+  if (v.includes('decent')) return 'v-decent';
+  if (v === 'forgettable') return 'v-forgettable';
+  return 'v-skip';
+}
+function barClass(verdict) { return verdictClass(verdict).replace('v-', 'bar-'); }
+
+function fmtMin(m, offset) {
+  if (offset) return `${m}+${offset}'`;
+  return `${m}'`;
+}
+
+function fmtDate(dateStr) {
+  if (!dateStr) return '';
+  const d = new Date(dateStr + 'T00:00:00');
+  return d.toLocaleDateString('en-AU', { weekday: 'short', day: 'numeric', month: 'short' });
+}
+
+function fmtKickoff(dateStr, timeStr) {
+  if (!timeStr) return fmtDate(dateStr);
+  // Strip timezone suffix like UTC-6 for display
+  const clean = (timeStr + '').replace(/\s*UTC[+-]\d+/, '').trim();
+  return clean;
+}
+
+function renderGoals(goals, team1, team2) {
+  if (!goals || goals.length === 0) return '';
+  const rows = goals.map(g => {
+    const isHome = g.team === 'home';
+    const name = isHome ? team1 : team2;
+    const extra = g.penalty ? ' (pen)' : g.own_goal ? ' (og)' : '';
+    return `<div class="goal-row">
+      <span class="goal-minute">${fmtMin(g.minute, g.offset)}</span>
+      <span class="goal-dot ${isHome ? '' : 'away'}">●</span>
+      <span>${g.scorer || ''}${extra}</span>
+    </div>`;
+  }).join('');
+  return `<div class="goals-list">${rows}</div>`;
+}
+
+function renderWatchability(w) {
+  if (!w) return '';
+  const vc = verdictClass(w.verdict);
+  const bc = barClass(w.verdict);
+  return `
+    <div class="watchability">
+      <div class="watch-header">
+        <span class="watch-label">Watchability</span>
+        <div style="display:flex;align-items:center;gap:8px">
+          <span class="watch-score-big">${w.score}</span>
+          <span class="watch-verdict ${vc}">${w.verdict}</span>
+        </div>
+      </div>
+      <div class="bar-track"><div class="bar-fill ${bc}" style="width:${Math.min(w.score,100)}%"></div></div>
+      <div class="watch-breakdown">
+        <div class="breakdown-row"><span>Last close min</span><span>${w.lcmMinute}'</span></div>
+        <div class="breakdown-row"><span>Lead changes</span><span>${w.leadChanges}</span></div>
+        <div class="breakdown-row"><span>LCM pts</span><span>${w.breakdown.lcm}</span></div>
+        <div class="breakdown-row"><span>Leads pts</span><span>${w.breakdown.leads}</span></div>
+      </div>
+    </div>`;
+}
+
+function renderMatchCard(m) {
+  const elapsedStr = m.elapsed ? `${m.elapsed}'` : '';
+  const statusLabel = m.status === 'live' ? `<span class="live-dot"></span>LIVE ${elapsedStr}` : m.status === 'completed' ? (m.statusCode === 'AET' ? 'AET' : m.statusCode === 'PEN' ? 'Pens' : 'FT') : 'Upcoming';
+  const statusClass = m.status;
+
+  let scoreBlock = '';
+  if (m.status === 'completed' || m.status === 'live') {
+    const ht = (m.score?.ht_home !== undefined) ? `<div class="score-ht">HT ${m.score.ht_home}–${m.score.ht_away}</div>` : '';
+    scoreBlock = `<div class="score-block">
+      <div class="score-main">${m.score?.home ?? 0}<span style="color:var(--muted);font-size:20px;font-weight:300;margin:0 2px">–</span>${m.score?.away ?? 0}</div>
+      ${ht}
+    </div>`;
+  } else {
+    scoreBlock = `<div class="score-block">
+      <div class="kickoff-time">${fmtKickoff(m.date, m.kickoff)}</div>
+      <div class="kickoff-date">${fmtDate(m.date)}</div>
+    </div>`;
+  }
+
+  const venue = m.venue ? `<div class="upcoming-detail">📍 ${m.venue}</div>` : '';
+  const group = m.group ? `<div class="card-round">${m.group}</div>` : `<div class="card-round">${m.round || ''}</div>`;
+
+  return `<div class="match-card ${m.status === 'live' ? 'live' : ''}">
+    <div class="card-meta">
+      ${group}
+      <span class="card-status ${statusClass}">${statusLabel}</span>
+    </div>
+    <div class="card-match">
+      <div class="team">
+        <div class="team-flag">${teamLogo(m.team1_logo, m.team1)}</div>
+        <div class="team-name">${m.team1}</div>
+      </div>
+      ${scoreBlock}
+      <div class="team right">
+        <div class="team-flag">${teamLogo(m.team2_logo, m.team2)}</div>
+        <div class="team-name">${m.team2}</div>
+      </div>
+    </div>
+    ${m.status !== 'upcoming' ? renderGoals(m.goals, m.team1, m.team2) : venue}
+    ${m.watchability ? renderWatchability(m.watchability) : ''}
+  </div>`;
+}
+
+function renderSkeletons(n) {
+  return `<div class="matches-grid">${Array(n).fill('<div class="skeleton skel-card"></div>').join('')}</div>`;
+}
+
+function setTab(tab) {
+  currentTab = tab;
+  document.querySelectorAll('.tab').forEach(t => t.classList.toggle('active', t.dataset.tab === tab));
+  renderView();
+}
+
+function setSortBy(s) {
+  sortBy = s;
+  document.querySelectorAll('.sort-btn').forEach(b => b.classList.toggle('active', b.dataset.sort === s));
+  renderView();
+}
+
+function getTabMatches() {
+  switch (currentTab) {
+    case 'live': return allMatches.filter(m => m.status === 'live');
+    case 'completed': return allMatches.filter(m => m.status === 'completed');
+    case 'upcoming': return allMatches.filter(m => m.status === 'upcoming');
+    default: return allMatches;
+  }
+}
+
+function renderView() {
+  const content = document.getElementById('content');
+  let matches = getTabMatches();
+
+  if (matches.length === 0) {
+    const messages = {
+      live: { icon: '⏰', title: 'No live matches', body: 'Check back when a game kicks off.' },
+      completed: { icon: '🏆', title: 'No results yet', body: 'Completed matches will appear here with watchability scores.' },
+      upcoming: { icon: '📅', title: 'No upcoming matches', body: 'The schedule will appear here.' },
+      all: { icon: '⚽', title: 'No matches found', body: 'Check back soon.' },
+    };
+    const m = messages[currentTab] || messages.all;
+    content.innerHTML = `<div class="state-card"><div class="icon">${m.icon}</div><h3>${m.title}</h3><p>${m.body}</p></div>`;
+    return;
+  }
+
+  // Sort
+  if (sortBy === 'watchability') {
+    matches = [...matches].sort((a, b) => {
+      if (a.status === 'live' && b.status !== 'live') return -1;
+      if (b.status === 'live' && a.status !== 'live') return 1;
+      if (a.status === 'upcoming' && b.status !== 'upcoming') return 1;
+      if (b.status === 'upcoming' && a.status !== 'upcoming') return -1;
+      return (b.watchability?.score || 0) - (a.watchability?.score || 0);
+    });
+  } else {
+    matches = [...matches].sort((a, b) => new Date(a.date) - new Date(b.date));
+  }
+
+  // Group by section for 'all' tab
+  let html = '';
+
+  if (currentTab === 'all') {
+    const live = matches.filter(m => m.status === 'live');
+    const completed = matches.filter(m => m.status === 'completed');
+    const upcoming = matches.filter(m => m.status === 'upcoming');
+
+    if (live.length > 0) {
+      html += `<div class="section-title"><span class="live-dot"></span>Live now</div>`;
+      html += `<div class="matches-grid">${live.map(renderMatchCard).join('')}</div>`;
+    }
+    if (completed.length > 0) {
+      html += `<div class="section-title">Results</div>`;
+      html += `<div class="controls">
+        <span class="sort-label">Sort by:</span>
+        <button class="sort-btn ${sortBy==='watchability'?'active':''}" data-sort="watchability" onclick="setSortBy('watchability')">Watchability</button>
+        <button class="sort-btn ${sortBy==='date'?'active':''}" data-sort="date" onclick="setSortBy('date')">Date</button>
+      </div>`;
+      html += `<div class="matches-grid">${completed.map(renderMatchCard).join('')}</div>`;
+    }
+    if (upcoming.length > 0) {
+      html += `<div class="section-title">Upcoming fixtures</div>`;
+      html += `<div class="matches-grid">${upcoming.map(renderMatchCard).join('')}</div>`;
+    }
+  } else {
+    if (currentTab === 'completed') {
+      html += `<div class="controls">
+        <span class="sort-label">Sort by:</span>
+        <button class="sort-btn ${sortBy==='watchability'?'active':''}" data-sort="watchability" onclick="setSortBy('watchability')">Watchability</button>
+        <button class="sort-btn ${sortBy==='date'?'active':''}" data-sort="date" onclick="setSortBy('date')">Date</button>
+      </div>`;
+    }
+    html += `<div class="matches-grid">${matches.map(renderMatchCard).join('')}</div>`;
+  }
+
+  content.innerHTML = html;
+}
+
+async function loadData(force = false) {
+  const btn = document.getElementById('refreshBtn');
+  btn.classList.add('spinning');
+  if (allMatches.length === 0) {
+    document.getElementById('content').innerHTML = renderSkeletons(6);
+  }
+
+  try {
+    const url = '/api/matches' + (force ? `?t=${Date.now()}` : '');
+    const res = await fetch(url);
+    if (!res.ok) throw new Error(`HTTP ${res.status}`);
+    const data = await res.json();
+    allMatches = data.matches || [];
+    dataSource = allMatches[0]?.source || 'unknown';
+
+    // Update badges
+    const live = allMatches.filter(m => m.status === 'live').length;
+    const completed = allMatches.filter(m => m.status === 'completed').length;
+    const upcoming = allMatches.filter(m => m.status === 'upcoming').length;
+    document.getElementById('badge-all').textContent = allMatches.length;
+    document.getElementById('badge-live').textContent = live;
+    document.getElementById('badge-completed').textContent = completed;
+    document.getElementById('badge-upcoming').textContent = upcoming;
+
+    // Source badge
+    const sb = document.getElementById('sourceBadge');
+    sb.style.display = 'inline-flex';
+    document.getElementById('sourceText').textContent = `Data: ${dataSource} · ${allMatches.length} matches`;
+
+    // Last updated
+    document.getElementById('lastUpdated').textContent = `Updated ${new Date().toLocaleTimeString('en-AU', {hour:'2-digit',minute:'2-digit'})}`;
+
+    renderView();
+  } catch (err) {
+    document.getElementById('content').innerHTML = `
+      <div class="state-card">
+        <div class="icon">⚠️</div>
+        <h3>Could not load data</h3>
+        <p>${err.message}</p>
+      </div>`;
+  } finally {
+    btn.classList.remove('spinning');
+  }
+}
+
+// Auto-refresh every 60s
+loadData();
+setInterval(() => loadData(), 60000);
+</script>
+</body>
+</html>
