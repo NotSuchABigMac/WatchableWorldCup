@@ -308,7 +308,7 @@ app.get('/api/standings', async (req, res) => {
 app.get('/api/health', (_, res) => res.json({
   ok: true,
   ts: new Date().toISOString(),
-  hasKey: !!API_KEY,
+  hasKey: !!process.env.API_FOOTBALL_KEY, // Dynamic check
   cacheKeys: Array.from(cache.keys()),
 }));
 
