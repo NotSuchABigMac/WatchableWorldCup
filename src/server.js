@@ -39,8 +39,6 @@ async function apiFetch(endpoint, params = {}) {
     },
     timeout: 10000,
   });
-  // ... rest of your function
-}
 
   if (!res.ok) throw new Error(`API-Football ${endpoint} -> HTTP ${res.status}`);
   const json = await res.json();
@@ -51,7 +49,7 @@ async function apiFetch(endpoint, params = {}) {
   }
 
   return json.response;
-}
+} // <--- The function should close cleanly right here
 
 // ─── Normalise API-Football fixture to internal format ────────────────────────
 // The fixtures endpoint with embedded events returns:
