@@ -24,18 +24,23 @@ async function cached(key, ttlMs, fn) {
 
 // ─── API-Football fetch helper ────────────────────────────────────────────────
 async function apiFetch(endpoint, params = {}) {
-  if (!API_KEY) throw new Error('API_FOOTBALL_KEY environment variable is not set');
+  // Read directly from process.env at runtime
+  const apiKey = process.env.API_FOOTBALL_KEY;
+  
+  if (!apiKey) throw new Error('API_FOOTBALL_KEY environment variable is not set');
 
   const url = new URL(`${BASE_URL}/${endpoint}`);
   Object.entries(params).forEach(([k, v]) => url.searchParams.set(k, v));
 
   const res = await fetch(url.toString(), {
     headers: {
-      'x-apisports-key': API_KEY,
+      'x-apisports-key': apiKey,
       'Accept': 'application/json',
     },
     timeout: 10000,
   });
+  // ... rest of your function
+}
 
   if (!res.ok) throw new Error(`API-Football ${endpoint} -> HTTP ${res.status}`);
   const json = await res.json();
